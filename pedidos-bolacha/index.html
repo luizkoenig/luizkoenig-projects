@@ -25,11 +25,11 @@ header{background:var(--brown);color:#fff;padding:calc(14px + env(safe-area-inse
 header h1{margin:0;font:800 32px/1.05 Figtree,sans-serif;letter-spacing:-.02em}
 .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
 .sum div{background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px}
-.sum b{display:block;font-size:clamp(18px,5vw,26px);line-height:1.1;white-space:nowrap}
+.sum b{display:block;font-size:clamp(16px,4.4vw,26px);line-height:1.1;white-space:nowrap}
 .sum span{font-size:13px;line-height:1.2;display:block;opacity:.92}
 .status{font-size:13px;margin-top:8px;opacity:.92}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav.tabs button{border:0;background:none;padding:10px 4px 12px;min-height:56px;font-weight:600;font-size:14px;color:var(--mute)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{border:0;background:none;padding:10px 2px 12px;min-height:56px;font-weight:600;font-size:13px;color:var(--mute)}
 nav.tabs button[aria-current=true]{color:var(--brown);box-shadow:inset 0 3px 0 var(--brown)}
 @media(min-width:760px){nav.tabs{position:sticky;top:0;bottom:auto;border:0;border-bottom:1px solid var(--line);padding:0}body{padding-bottom:40px}}
 section{display:none;padding-top:16px}section.on{display:block}
@@ -83,6 +83,22 @@ label{font-weight:600;font-size:15px;display:grid;gap:4px}
 .toast a{color:var(--hl);font-weight:800;min-height:36px;display:inline-flex;align-items:center;white-space:nowrap}
 .toast button{background:none;border:0;color:var(--hl);font-weight:800;min-height:36px}
 h2{font:800 24px/1.1 Figtree,sans-serif;margin:4px 0 10px;letter-spacing:-.01em}
+h3{font:800 18px/1.2 Figtree,sans-serif;margin:24px 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px}
+.kpis div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpis b{display:block;font-size:clamp(22px,6vw,30px);line-height:1.1;white-space:nowrap}
+.kpis span{font-size:14px;color:var(--mute)}
+.kpis em{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:2px}
+.kpis em.up{color:var(--ok)}.kpis em.down{color:var(--bad)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 24px}
+.bars{display:grid;gap:10px}
+.br{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.br .nm{font-weight:600;font-size:15px}
+.br .vl{font-weight:800;white-space:nowrap;text-align:right}
+.br .tr{grid-column:1/-1;height:10px;background:color-mix(in srgb,var(--brown) 14%,transparent);border-radius:0 4px 4px 0}
+.br .fi{height:100%;background:var(--brown);border-radius:0 4px 4px 0;min-width:3px}
+.br .dt{grid-column:1/-1;font-size:13px;color:var(--mute)}
+#htodos tr[data-m]{cursor:pointer}#htodos tr.sel td{background:color-mix(in srgb,var(--brown) 12%,transparent)}
 @media(prefers-reduced-motion:no-preference){.it{transition:background-color .2s}}
 </style>
 </head>
@@ -96,6 +112,7 @@ h2{font:800 24px/1.1 Figtree,sans-serif;margin:4px 0 10px;letter-spacing:-.01em}
   <button data-t="pedidos" aria-current="true">Pedidos</button>
   <button data-t="produzir">Produzir</button>
   <button data-t="novo">Novo</button>
+  <button data-t="historico">Histórico</button>
   <button data-t="precos">Preços</button>
 </nav>
 <main class="wrap">
@@ -130,7 +147,7 @@ h2{font:800 24px/1.1 Figtree,sans-serif;margin:4px 0 10px;letter-spacing:-.01em}
       <label>Cliente<input type="text" id="fcli" required list="dlcli" autocomplete="off"></label>
       <label>Local<input type="text" id="floc" list="dlloc" autocomplete="off" placeholder="Policlínica, Educação…"></label>
     </div>
-    <label>WhatsApp (opcional)<input type="tel" id="ffone" placeholder="(11) 98765-4321"></label>
+    <div class="two"><label>WhatsApp (opcional)<input type="tel" id="ffone" placeholder="(11) 98765-4321"></label><label>Data do pedido<input type="date" id="fdata"></label></div>
     <div id="frows" style="display:grid;gap:8px"></div>
     <div><button type="button" class="btn sec" id="addrow">+ Item</button></div>
     <label>Observação<input type="text" id="fobs" placeholder="Ex.: + clássica, entregar sexta"></label>
@@ -138,6 +155,20 @@ h2{font:800 24px/1.1 Figtree,sans-serif;margin:4px 0 10px;letter-spacing:-.01em}
     <div class="bar"><button class="btn" type="submit">Salvar pedido</button><button class="btn sec" type="button" id="cancel">Cancelar</button></div>
   </form>
   <datalist id="dlcli"></datalist><datalist id="dlloc"></datalist><datalist id="dlsab"></datalist>
+</section>
+<section id="historico">
+  <h2 id="htit">Histórico</h2>
+  <div class="bar" id="hmeses"></div>
+  <div class="kpis" id="hkpi"></div>
+  <div class="hgrid">
+    <div><h3>Sabores mais vendidos</h3><div id="hsab" class="bars"></div></div>
+    <div><h3>Por local</h3><div id="hloc" class="bars"></div></div>
+  </div>
+  <h3>Clientes que mais compram</h3>
+  <div class="scroll"><table id="hcli"></table></div>
+  <h3>Todos os meses</h3>
+  <div class="scroll"><table id="htodos"></table></div>
+  <p class="hint" style="margin-top:10px">O mês conta pela data do pedido. Potes somam P, PP e baldinhos. Faturamento só soma pedidos com preço cadastrado.</p>
 </section>
 <section id="precos">
   <h2>Preços por pote</h2>
@@ -240,7 +271,7 @@ function render(){
         <button class="mini del" data-a="apagar">Apagar</button>
         ${t!==null?`<span class="tot">${brl(t)}</span>`:''}
       </div></div>`}).join('')).join(''):`<div class="empty">Nenhum pedido aqui.</div>`;
-  resumo();producao();tabPrecos();listas();
+  resumo();producao();tabPrecos();listas();historico();
 }
 function trilha(p){
   const av=p.avisos||{},et=etapa(p);
@@ -273,6 +304,49 @@ function listas(){
   const op=a=>[...new Set(a.filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join('');
   $('#dlcli').innerHTML=op(peds.map(p=>p.cliente));$('#dlloc').innerHTML=op(peds.map(p=>p.local));$('#dlsab').innerHTML=op(sabores());
 }
+
+/* ---------- histórico ---------- */
+let hMes=null;
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const mkey=ts=>{const d=new Date(ts||0);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const mnome=(k,curto)=>{const [y,m]=k.split('-');const n=MESES[+m-1];return curto?n.slice(0,3)+'/'+y.slice(2):n+' de '+y};
+function statsMes(lista){
+  const st={pedidos:lista.length,potes:0,fat:0,semPreco:0,recebido:0,aReceber:0,sab:{},loc:{},cli:{}};
+  lista.forEach(p=>{
+    const t=totalPed(p);if(t===null)st.semPreco++;else{st.fat+=t;p.pago?st.recebido+=t:st.aReceber+=t}
+    const l=(p.local||'').trim()||'Sem local';st.loc[l]=(st.loc[l]||0);
+    const c=(p.cliente||'').trim()||'Sem nome';const cc=st.cli[c]=st.cli[c]||{n:0,q:0,v:0,semPreco:false};cc.n++;if(t===null)cc.semPreco=true;else cc.v+=t;
+    (p.itens||[]).forEach(i=>{const q=+i.q||0;st.potes+=q;st.loc[l]+=q;cc.q+=q;const s=st.sab[i.s]=st.sab[i.s]||{q:0,P:0,PP:0,Baldinho:0};s.q+=q;s[i.t]=(s[i.t]||0)+q});
+  });
+  return st;
+}
+function barras(entradas,fmtDet){
+  if(!entradas.length)return '<p class="hint">Nada neste mês.</p>';
+  const max=Math.max(...entradas.map(e=>e[1]));
+  return entradas.map(([n,v,det])=>`<div class="br"><span class="nm">${esc(n)}</span><span class="vl">${v}</span><div class="tr"><div class="fi" style="width:${(v/max*100).toFixed(1)}%"></div></div>${det?`<span class="dt">${esc(det)}</span>`:''}</div>`).join('');
+}
+function historico(){
+  const porMes={};peds.forEach(p=>{const k=mkey(p.criado);(porMes[k]=porMes[k]||[]).push(p)});
+  const meses=Object.keys(porMes).sort().reverse();
+  if(!meses.length){$('#hkpi').innerHTML='<p class="hint">Ainda não há pedidos.</p>';return}
+  if(!hMes||!porMes[hMes])hMes=porMes[mkey(Date.now())]?mkey(Date.now()):meses[0];
+  $('#htit').textContent='Histórico de '+mnome(hMes);
+  $('#hmeses').innerHTML=meses.map(k=>`<button class="chip" data-m="${k}" aria-pressed="${k===hMes}">${mnome(k,true)}</button>`).join('');
+  const st=statsMes(porMes[hMes]);
+  const ant=meses[meses.indexOf(hMes)+1],sa=ant?statsMes(porMes[ant]):null;
+  const delta=(a,b,money)=>{if(!sa)return '';const d=a-b;if(!d)return `<em>igual a ${mnome(ant,true)}</em>`;const pct=b?` (${d>0?'+':''}${Math.round(d/b*100)}%)`:'';return `<em class="${d>0?'up':'down'}">${d>0?'▲':'▼'} ${money?brl(Math.abs(d)):Math.abs(d)}${pct} vs ${mnome(ant,true)}</em>`};
+  $('#hkpi').innerHTML=`<div><b>${st.pedidos}</b><span>pedidos</span>${delta(st.pedidos,sa&&sa.pedidos)}</div>
+    <div><b>${st.potes}</b><span>potes vendidos</span>${delta(st.potes,sa&&sa.potes)}</div>
+    <div><b>${brl(st.fat)}</b><span>faturamento${st.semPreco?` (${st.semPreco} sem preço)`:''}</span>${delta(st.fat,sa&&sa.fat,true)}</div>
+    <div><b>${brl(st.recebido)}</b><span>recebido</span><em>${brl(st.aReceber)} a receber</em></div>`;
+  const tamDet=s=>TAM.filter(t=>s[t]).map(t=>s[t]+' '+tamTxt(t,s[t])).join(' · ');
+  $('#hsab').innerHTML=barras(Object.entries(st.sab).sort((a,b)=>b[1].q-a[1].q).map(([n,s])=>[n,s.q,tamDet(s)]));
+  $('#hloc').innerHTML=barras(Object.entries(st.loc).sort((a,b)=>b[1]-a[1]).map(([n,v])=>[n,v]));
+  const cli=Object.entries(st.cli).sort((a,b)=>b[1].q-a[1].q||b[1].v-a[1].v).slice(0,10);
+  $('#hcli').innerHTML=`<thead><tr><th>Cliente</th><th>Pedidos</th><th>Potes</th><th>Valor</th></tr></thead><tbody>${cli.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c.n}</td><td>${c.q}</td><td>${c.v||!c.semPreco?brl(c.v):'—'}</td></tr>`).join('')}</tbody>`;
+  $('#htodos').innerHTML=`<thead><tr><th>Mês</th><th>Pedidos</th><th>Potes</th><th>Faturamento</th></tr></thead><tbody>${meses.map(k=>{const s=statsMes(porMes[k]);return `<tr data-m="${k}" class="${k===hMes?'sel':''}"><td>${mnome(k)}</td><td>${s.pedidos}</td><td>${s.potes}</td><td>${brl(s.fat)}</td></tr>`}).join('')}</tbody>`;
+}
+$('#historico').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;hMes=b.dataset.m;historico();if(b.tagName==='TR')window.scrollTo({top:0})});
 
 /* ---------- ações ---------- */
 function toast(msg,undo,wa){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';const a=$('#twa');a.style.display=wa?'':'none';if(wa){a.href=wa.href;a.textContent=wa.txt;a.dataset.id=wa.id||'';a.dataset.av=wa.av||''}$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),wa?12000:5000)}
@@ -311,7 +385,9 @@ function linha(it={q:1,s:'',t:'P'}){
 }
 function lerItens(){return [...document.querySelectorAll('#frows .row')].map(r=>{const [q,s,t]=r.querySelectorAll('input,select');return {q:Math.max(1,parseInt(q.value)||1),s:s.value.trim(),t:t.value,e:!!r.dataset.e}}).filter(i=>i.s)}
 function totForm(){const t=totalPed({itens:lerItens()});const n=lerItens().reduce((a,i)=>a+i.q,0);$('#ftotal').textContent=n?`${n} ${n>1?'itens':'item'}${t!==null?' · '+brl(t):''}`:''}
+const diaStr=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function abrirForm(p,silencioso){
+  $('#fdata').value=diaStr(p&&p.criado?p.criado:Date.now());
   editId=p?p.id:null;$('#ftit').textContent=p?'Editar pedido':'Novo pedido';
   $('#fcli').value=p?p.cliente:'';$('#floc').value=p?p.local||'':'';$('#ffone').value=p?p.fone||'':'';$('#fobs').value=p?p.obs||'':'';$('#zap').value='';
   $('#frows').innerHTML='';(p?p.itens:[{q:1,s:'',t:'P'}]).forEach(linha);totForm();
@@ -323,7 +399,9 @@ $('#form').addEventListener('submit',e=>{
   e.preventDefault();
   const itens=lerItens();if(!itens.length){toast('Coloque pelo menos um item.');return}
   const antigo=peds.find(x=>x.id===editId);
-  const p={...(antigo||{entregue:false,pago:false,criado:Date.now()}),id:editId||novoId(),cliente:$('#fcli').value.trim(),local:$('#floc').value.trim(),fone:$('#ffone').value.trim(),obs:$('#fobs').value.trim(),itens};
+  let criado=antigo?antigo.criado:Date.now();const dv=$('#fdata').value;
+  if(dv&&dv!==diaStr(criado)){const [y,m,d]=dv.split('-').map(Number);criado=new Date(y,m-1,d,12).getTime()}
+  const p={...(antigo||{entregue:false,pago:false}),criado,id:editId||novoId(),cliente:$('#fcli').value.trim(),local:$('#floc').value.trim(),fone:$('#ffone').value.trim(),obs:$('#fobs').value.trim(),itens};
   const novo=!editId;salvar(p).then(()=>{novo?toast('Pedido de '+p.cliente+' salvo.',null,{href:waLink(p,etapa(p)),txt:ETXT[etapa(p)]+' no WhatsApp',id:p.id,av:etapa(p)}):toast('Pedido atualizado.');editId=null;aba('pedidos')}).catch(erro);
 });
 /* lê mensagens como "2 nata, 1 PP caseira enfeitada e 1 baldinho de fubá" */
