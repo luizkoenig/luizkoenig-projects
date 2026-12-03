@@ -55,6 +55,10 @@ input[type=search],input[type=text],input[type=tel],input[type=number],select,te
 .mini[aria-pressed=true]{border-color:var(--ok);color:var(--ok);font-weight:600}
 .mini.wa{color:#0b7a3b;border-color:#0b7a3b}
 .mini.del{color:var(--bad)}
+.mini.forte{background:#0b7a3b;color:#fff;font-weight:700}
+.trilha{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);padding:0 0 4px clamp(8px,6vw,64px);line-height:1.6}
+.trilha .ok{color:var(--ok);font-weight:600}
+.trilha .ag{color:var(--brown);font-weight:700}
 .tot{font-size:14px;color:var(--mute);margin-left:auto;white-space:nowrap;align-self:center}
 .empty{padding:28px 16px;color:var(--mute);font-family:Kalam,cursive;font-size:20px}
 table{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -102,6 +106,7 @@ h2{font:800 24px/1.1 Figtree,sans-serif;margin:4px 0 10px;letter-spacing:-.01em}
   <div class="bar" id="filtros">
     <button class="chip" data-f="abertos" aria-pressed="true">Em aberto</button>
     <button class="chip" data-f="embalar" aria-pressed="false">Falta embalar</button>
+    <button class="chip" data-f="avisar" aria-pressed="false" id="chipav">Avisar</button>
     <button class="chip" data-f="receber" aria-pressed="false">A receber</button>
     <button class="chip" data-f="todos" aria-pressed="false">Todos</button>
   </div>
@@ -195,17 +200,23 @@ function visiveis(){
     const falta=(p.itens||[]).some(i=>!i.e);
     if(filtro==='abertos')return !(p.entregue&&p.pago);
     if(filtro==='embalar')return falta&&!p.entregue;
+    if(filtro==='avisar')return falta_aviso(p);
     if(filtro==='receber')return !p.pago;
     return true;
   }).sort((a,b)=>(a.criado||0)-(b.criado||0));
 }
-function waLink(p){
+const ETAPAS=[['confirmar','Confirmação','Confirmação enviada'],['pronto','Aviso de pronto','Aviso de pronto enviado'],['agradecer','Agradecimento','Agradecimento enviado']];
+const ETXT={confirmar:'Confirmar pedido',pronto:'Avisar: pronto',agradecer:'Agradecer'};
+const etapa=p=>p.entregue?'agradecer':((p.itens||[]).length&&(p.itens||[]).every(i=>i.e))?'pronto':'confirmar';
+const falta_aviso=p=>!(p.avisos||{})[etapa(p)]&&!(p.entregue&&p.pago);
+const hora=ts=>{const d=new Date(ts);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+function waLink(p,et){
   const linhas=(p.itens||[]).map(i=>`• ${i.q} ${tamTxt(i.t,i.q)} ${i.s}`).join('\n');
   const t=totalPed(p);
   const tot=t!==null?`\nTotal: ${brl(t)}`:'';
-  const pronto=(p.itens||[]).length&&(p.itens||[]).every(i=>i.e);
-  const msg=p.entregue?`Olá, ${p.cliente}! Seu pedido foi entregue. Muito obrigado pela preferência! 🍪`
-    :pronto?`Olá, ${p.cliente}! Seu pedido já está embalado e pronto pra entrega:\n${linhas}${tot}\nLogo chega até você! 🍪`
+  et=et||etapa(p);
+  const msg=et==='agradecer'?`Olá, ${p.cliente}! Seu pedido foi entregue. Muito obrigado pela preferência! 🍪`
+    :et==='pronto'?`Olá, ${p.cliente}! Seu pedido já está embalado e pronto pra entrega:\n${linhas}${tot}\nLogo chega até você! 🍪`
     :`Olá, ${p.cliente}! Anotamos seu pedido:\n${linhas}${tot}\nAviso assim que estiver pronto. Obrigado! 🍪`;
   const f=String(p.fone||'').replace(/\D/g,'');
   const num=f?(f.length<=11?'55'+f:f):'';
@@ -219,18 +230,29 @@ function render(){
     const t=totalPed(p);
     return `<div class="ped${p.entregue&&p.pago?' done':''}" data-id="${esc(p.id)}">
       <div class="who"><b>${esc(p.cliente)}</b>${p.obs?`<small>${esc(p.obs)}</small>`:''}</div>
+      ${trilha(p)}
       <ul class="items">${(p.itens||[]).map((i,k)=>`<li><button class="it${i.e?' e':''}" data-k="${k}" aria-pressed="${!!i.e}"><span class="q">${esc(i.q)} ${esc(tamTxt(i.t,i.q))}</span> ${esc(i.s)}</button></li>`).join('')}</ul>
       <div class="acts">
         <button class="mini" data-a="entregue" aria-pressed="${!!p.entregue}">${p.entregue?'✓ Entregue':'Entregue?'}</button>
         <button class="mini" data-a="pago" aria-pressed="${!!p.pago}">${p.pago?'✓ Pago':'Pago?'}</button>
-        <a class="mini wa" href="${esc(waLink(p))}" target="_blank" rel="noopener">${p.entregue?'Agradecer':(p.itens||[]).every(i=>i.e)?'Avisar: pronto':'Confirmar pedido'} no WhatsApp</a>
+        ${botaoWa(p)}
         <button class="mini" data-a="editar">Editar</button>
         <button class="mini del" data-a="apagar">Apagar</button>
         ${t!==null?`<span class="tot">${brl(t)}</span>`:''}
       </div></div>`}).join('')).join(''):`<div class="empty">Nenhum pedido aqui.</div>`;
   resumo();producao();tabPrecos();listas();
 }
+function trilha(p){
+  const av=p.avisos||{},et=etapa(p);
+  return `<div class="trilha">${ETAPAS.map(([k,n,ok])=>av[k]?`<span class="ok">✓ ${ok} ${esc(hora(av[k]))}</span>`:k===et?`<span class="ag">● ${n} a enviar</span>`:`<span>○ ${n}</span>`).join('')}</div>`;
+}
+function botaoWa(p){
+  const et=etapa(p),feito=(p.avisos||{})[et];
+  return feito?`<a class="mini" data-av="${et}" href="${esc(waLink(p,et))}" target="_blank" rel="noopener">Reenviar no WhatsApp</a>`
+    :`<a class="mini wa forte" data-av="${et}" href="${esc(waLink(p,et))}" target="_blank" rel="noopener">${ETXT[et]} no WhatsApp</a>`;
+}
 function resumo(){
+  const nav=peds.filter(falta_aviso).length;$('#chipav').textContent=nav?`Avisar (${nav})`:'Avisar';
   const abertos=peds.filter(p=>!p.entregue);
   let emb=0,falta=0;abertos.forEach(p=>(p.itens||[]).forEach(i=>i.e?emb+=+i.q:falta+=+i.q));
   let receber=0,semPreco=false;peds.filter(p=>!p.pago).forEach(p=>{const t=totalPed(p);t===null?semPreco=true:receber+=t});
@@ -253,14 +275,20 @@ function listas(){
 }
 
 /* ---------- ações ---------- */
-function toast(msg,undo,wa){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';const a=$('#twa');a.style.display=wa?'':'none';if(wa){a.href=wa.href;a.textContent=wa.txt}$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),wa?12000:5000)}
-$('#twa').addEventListener('click',()=>$('#toast').classList.remove('on'));
+function toast(msg,undo,wa){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';const a=$('#twa');a.style.display=wa?'':'none';if(wa){a.href=wa.href;a.textContent=wa.txt;a.dataset.id=wa.id||'';a.dataset.av=wa.av||''}$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),wa?12000:5000)}
+$('#twa').addEventListener('click',e=>{$('#toast').classList.remove('on');const a=e.currentTarget;marcarAviso(a.dataset.id,a.dataset.av)});
 $('#tundo').onclick=()=>{$('#toast').classList.remove('on');if(undoFn)undoFn()};
+function marcarAviso(id,et){
+  const p=peds.find(x=>x.id===id);if(!p||!et)return;
+  const c=JSON.parse(JSON.stringify(p));c.avisos={...(c.avisos||{}),[et]:Date.now()};
+  salvar(c).catch(erro);
+}
 $('#lista').addEventListener('click',e=>{
+  const av=e.target.closest('a[data-av]');if(av){marcarAviso(av.closest('.ped').dataset.id,av.dataset.av);return}
   const el=e.target.closest('[data-k],[data-a]');if(!el)return;
   const p=peds.find(x=>x.id===el.closest('.ped').dataset.id);if(!p)return;
   const c=JSON.parse(JSON.stringify(p));
-  if(el.dataset.k!==undefined&&el.classList.contains('it')){const k=+el.dataset.k;c.itens[k].e=!c.itens[k].e;const ficouPronto=c.itens.every(i=>i.e)&&!p.itens.every(i=>i.e);salvar(c).then(()=>{if(ficouPronto)toast(p.cliente+': tudo embalado!',null,{href:waLink(c),txt:'Avisar no WhatsApp'})}).catch(erro);return}
+  if(el.dataset.k!==undefined&&el.classList.contains('it')){const k=+el.dataset.k;c.itens[k].e=!c.itens[k].e;const ficouPronto=c.itens.every(i=>i.e)&&!p.itens.every(i=>i.e);salvar(c).then(()=>{if(ficouPronto)toast(p.cliente+': tudo embalado!',null,{href:waLink(c,'pronto'),txt:'Avisar no WhatsApp',id:c.id,av:'pronto'})}).catch(erro);return}
   const a=el.dataset.a;
   if(a==='entregue'||a==='pago'){c[a]=!c[a];salvar(c).catch(erro)}
   if(a==='editar'){abrirForm(p)}
@@ -296,7 +324,7 @@ $('#form').addEventListener('submit',e=>{
   const itens=lerItens();if(!itens.length){toast('Coloque pelo menos um item.');return}
   const antigo=peds.find(x=>x.id===editId);
   const p={...(antigo||{entregue:false,pago:false,criado:Date.now()}),id:editId||novoId(),cliente:$('#fcli').value.trim(),local:$('#floc').value.trim(),fone:$('#ffone').value.trim(),obs:$('#fobs').value.trim(),itens};
-  const novo=!editId;salvar(p).then(()=>{novo?toast('Pedido de '+p.cliente+' salvo.',null,{href:waLink(p),txt:'Confirmar no WhatsApp'}):toast('Pedido atualizado.');editId=null;aba('pedidos')}).catch(erro);
+  const novo=!editId;salvar(p).then(()=>{novo?toast('Pedido de '+p.cliente+' salvo.',null,{href:waLink(p,etapa(p)),txt:ETXT[etapa(p)]+' no WhatsApp',id:p.id,av:etapa(p)}):toast('Pedido atualizado.');editId=null;aba('pedidos')}).catch(erro);
 });
 /* lê mensagens como "2 nata, 1 PP caseira enfeitada e 1 baldinho de fubá" */
 $('#ler').onclick=()=>{
