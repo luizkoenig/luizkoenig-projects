@@ -76,6 +76,7 @@ label{font-weight:600;font-size:15px;display:grid;gap:4px}
 .prices td input{width:6.5em;text-align:right;min-height:40px;padding:6px 8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--txt);color:var(--bg);padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw}
 .toast.on{display:flex}
+.toast a{color:var(--hl);font-weight:800;min-height:36px;display:inline-flex;align-items:center;white-space:nowrap}
 .toast button{background:none;border:0;color:var(--hl);font-weight:800;min-height:36px}
 h2{font:800 24px/1.1 Figtree,sans-serif;margin:4px 0 10px;letter-spacing:-.01em}
 @media(prefers-reduced-motion:no-preference){.it{transition:background-color .2s}}
@@ -139,7 +140,7 @@ h2{font:800 24px/1.1 Figtree,sans-serif;margin:4px 0 10px;letter-spacing:-.01em}
   <div class="scroll"><table class="prices" id="ptab"></table></div>
 </section>
 </main>
-<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Desfazer</button></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Desfazer</button><a id="twa" target="_blank" rel="noopener"></a></div>
 <script>
 {
 const TAM=['P','PP','Baldinho'];
@@ -201,7 +202,11 @@ function visiveis(){
 function waLink(p){
   const linhas=(p.itens||[]).map(i=>`• ${i.q} ${tamTxt(i.t,i.q)} ${i.s}`).join('\n');
   const t=totalPed(p);
-  const msg=`Olá, ${p.cliente}! Seu pedido:\n${linhas}${t!==null?`\nTotal: ${brl(t)}`:''}\nObrigado! 🍪`;
+  const tot=t!==null?`\nTotal: ${brl(t)}`:'';
+  const pronto=(p.itens||[]).length&&(p.itens||[]).every(i=>i.e);
+  const msg=p.entregue?`Olá, ${p.cliente}! Seu pedido foi entregue. Muito obrigado pela preferência! 🍪`
+    :pronto?`Olá, ${p.cliente}! Seu pedido já está embalado e pronto pra entrega:\n${linhas}${tot}\nLogo chega até você! 🍪`
+    :`Olá, ${p.cliente}! Anotamos seu pedido:\n${linhas}${tot}\nAviso assim que estiver pronto. Obrigado! 🍪`;
   const f=String(p.fone||'').replace(/\D/g,'');
   const num=f?(f.length<=11?'55'+f:f):'';
   return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
@@ -218,7 +223,7 @@ function render(){
       <div class="acts">
         <button class="mini" data-a="entregue" aria-pressed="${!!p.entregue}">${p.entregue?'✓ Entregue':'Entregue?'}</button>
         <button class="mini" data-a="pago" aria-pressed="${!!p.pago}">${p.pago?'✓ Pago':'Pago?'}</button>
-        <a class="mini wa" href="${esc(waLink(p))}" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="mini wa" href="${esc(waLink(p))}" target="_blank" rel="noopener">${p.entregue?'Agradecer':(p.itens||[]).every(i=>i.e)?'Avisar: pronto':'Confirmar pedido'} no WhatsApp</a>
         <button class="mini" data-a="editar">Editar</button>
         <button class="mini del" data-a="apagar">Apagar</button>
         ${t!==null?`<span class="tot">${brl(t)}</span>`:''}
@@ -248,13 +253,14 @@ function listas(){
 }
 
 /* ---------- ações ---------- */
-function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
+function toast(msg,undo,wa){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';const a=$('#twa');a.style.display=wa?'':'none';if(wa){a.href=wa.href;a.textContent=wa.txt}$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),wa?12000:5000)}
+$('#twa').addEventListener('click',()=>$('#toast').classList.remove('on'));
 $('#tundo').onclick=()=>{$('#toast').classList.remove('on');if(undoFn)undoFn()};
 $('#lista').addEventListener('click',e=>{
   const el=e.target.closest('[data-k],[data-a]');if(!el)return;
   const p=peds.find(x=>x.id===el.closest('.ped').dataset.id);if(!p)return;
   const c=JSON.parse(JSON.stringify(p));
-  if(el.dataset.k!==undefined&&el.classList.contains('it')){c.itens[+el.dataset.k].e=!c.itens[+el.dataset.k].e;salvar(c).catch(erro);return}
+  if(el.dataset.k!==undefined&&el.classList.contains('it')){const k=+el.dataset.k;c.itens[k].e=!c.itens[k].e;const ficouPronto=c.itens.every(i=>i.e)&&!p.itens.every(i=>i.e);salvar(c).then(()=>{if(ficouPronto)toast(p.cliente+': tudo embalado!',null,{href:waLink(c),txt:'Avisar no WhatsApp'})}).catch(erro);return}
   const a=el.dataset.a;
   if(a==='entregue'||a==='pago'){c[a]=!c[a];salvar(c).catch(erro)}
   if(a==='editar'){abrirForm(p)}
@@ -290,7 +296,7 @@ $('#form').addEventListener('submit',e=>{
   const itens=lerItens();if(!itens.length){toast('Coloque pelo menos um item.');return}
   const antigo=peds.find(x=>x.id===editId);
   const p={...(antigo||{entregue:false,pago:false,criado:Date.now()}),id:editId||novoId(),cliente:$('#fcli').value.trim(),local:$('#floc').value.trim(),fone:$('#ffone').value.trim(),obs:$('#fobs').value.trim(),itens};
-  salvar(p).then(()=>{toast(editId?'Pedido atualizado.':'Pedido de '+p.cliente+' salvo.');editId=null;aba('pedidos')}).catch(erro);
+  const novo=!editId;salvar(p).then(()=>{novo?toast('Pedido de '+p.cliente+' salvo.',null,{href:waLink(p),txt:'Confirmar no WhatsApp'}):toast('Pedido atualizado.');editId=null;aba('pedidos')}).catch(erro);
 });
 /* lê mensagens como "2 nata, 1 PP caseira enfeitada e 1 baldinho de fubá" */
 $('#ler').onclick=()=>{
