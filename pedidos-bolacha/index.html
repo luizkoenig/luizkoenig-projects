@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pedidos de Bolacha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a working notebook for two people taking cookie orders
+   IDEA the spiral order notebook itself: blue ink on ruled paper, yellow highlighter = embalado
+   PICTURE the ruled page of orders, each item a line you tap to highlight
+   COLOUR paper white, ruled blue lines, ink blue, highlighter yellow, cookie brown accent
+   TYPE Kalam for handwritten names and items + Figtree for the interface
+   LAYOUT title + summary strip, then the notebook page; phone gets a bottom tab bar */
+:root{color-scheme:light dark;--bg:light-dark(#fdfdfb,#14182a);--paper:light-dark(#ffffff,#1b2036);--rule:light-dark(#dfe6f3,#2b3352);--ink:light-dark(#1c2a8a,#c9d3ff);--txt:light-dark(#1b1d24,#eceef6);--mute:light-dark(#5e6475,#9ca3bd);--hl:light-dark(#eaff3a,#6b7a00);--hlt:light-dark(#1b1d24,#fbffd6);--brown:light-dark(#9a5a1c,#e0a15e);--line:light-dark(#d8dbe3,#323a58);--ok:light-dark(#0f7a43,#5fd49a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--txt);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--brown);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 0 16px}
+header h1{margin:0;font:800 32px/1.05 Figtree,sans-serif;letter-spacing:-.02em}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.sum div{background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px}
+.sum b{display:block;font-size:clamp(18px,5vw,26px);line-height:1.1;white-space:nowrap}
+.sum span{font-size:13px;line-height:1.2;display:block;opacity:.92}
+.status{font-size:13px;margin-top:8px;opacity:.92}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{border:0;background:none;padding:10px 4px 12px;min-height:56px;font-weight:600;font-size:14px;color:var(--mute)}
+nav.tabs button[aria-current=true]{color:var(--brown);box-shadow:inset 0 3px 0 var(--brown)}
+@media(min-width:760px){nav.tabs{position:sticky;top:0;bottom:auto;border:0;border-bottom:1px solid var(--line);padding:0}body{padding-bottom:40px}}
+section{display:none;padding-top:16px}section.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;min-height:40px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+input[type=search],input[type=text],input[type=tel],input[type=number],select,textarea{font-size:16px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+.page{background:var(--paper);border:1px solid var(--line);border-radius:6px;background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--rule) 39px 40px);padding:8px 0 20px}
+.grp{font:700 15px Figtree,sans-serif;color:var(--brown);padding:14px 16px 4px;line-height:25px}
+.ped{padding:4px 16px 10px;border-bottom:1px dashed var(--line)}
+.ped.done{opacity:.55}
+.who{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-family:Kalam,cursive;color:var(--ink);min-height:40px;line-height:40px}
+.who b{font-size:24px;font-weight:700}
+.who small{font-size:17px}
+.items{list-style:none;margin:0;padding:0 0 0 clamp(8px,6vw,64px)}
+.items li{line-height:40px;min-height:40px}
+.it{border:0;background:none;padding:0 6px;font:20px/40px Kalam,cursive;color:var(--ink);text-align:left;cursor:pointer;border-radius:3px;max-width:100%}
+.it.e{background:linear-gradient(to bottom,transparent 18%,var(--hl) 18% 88%,transparent 88%);color:var(--hlt)}
+.it .q{font-weight:700;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 0 clamp(8px,6vw,64px)}
+.mini{border:1px solid var(--line);background:var(--paper);border-radius:8px;min-height:36px;padding:4px 10px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.mini[aria-pressed=true]{border-color:var(--ok);color:var(--ok);font-weight:600}
+.mini.wa{color:#0b7a3b;border-color:#0b7a3b}
+.mini.del{color:var(--bad)}
+.tot{font-size:14px;color:var(--mute);margin-left:auto;white-space:nowrap;align-self:center}
+.empty{padding:28px 16px;color:var(--mute);font-family:Kalam,cursive;font-size:20px}
+table{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.n{font:700 22px Figtree,sans-serif}
+tfoot td{font-weight:800}
+.scroll{overflow-x:auto}
+form{display:grid;gap:12px;max-width:640px}
+label{font-weight:600;font-size:15px;display:grid;gap:4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row{display:grid;grid-template-columns:4.2em minmax(0,1fr) 6.5em 44px;gap:6px;align-items:center}
+.btn{border:0;border-radius:10px;min-height:48px;padding:10px 18px;font-weight:800;font-size:16px;background:var(--brown);color:#fff;cursor:pointer}
+.btn.sec{background:var(--paper);color:var(--txt);border:1px solid var(--line)}
+.x{border:1px solid var(--line);background:var(--paper);border-radius:10px;min-height:44px;font-size:20px;color:var(--bad)}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.paste{background:var(--paper);border:1px dashed var(--ink);border-radius:10px;padding:12px;display:grid;gap:8px}
+.prices td input{width:6.5em;text-align:right;min-height:40px;padding:6px 8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--txt);color:var(--bg);padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw}
+.toast.on{display:flex}
+.toast button{background:none;border:0;color:var(--hl);font-weight:800;min-height:36px}
+h2{font:800 24px/1.1 Figtree,sans-serif;margin:4px 0 10px;letter-spacing:-.01em}
+@media(prefers-reduced-motion:no-preference){.it{transition:background-color .2s}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Pedidos de Bolacha</h1>
+  <div class="sum" id="sum"></div>
+  <div class="status" id="status">Carregando os pedidos…</div>
+</div></header>
+<nav class="tabs" id="tabs">
+  <button data-t="pedidos" aria-current="true">Pedidos</button>
+  <button data-t="produzir">Produzir</button>
+  <button data-t="novo">Novo</button>
+  <button data-t="precos">Preços</button>
+</nav>
+<main class="wrap">
+<section id="pedidos" class="on">
+  <div class="bar">
+    <input type="search" id="busca" placeholder="Buscar cliente ou local" aria-label="Buscar">
+  </div>
+  <div class="bar" id="filtros">
+    <button class="chip" data-f="abertos" aria-pressed="true">Em aberto</button>
+    <button class="chip" data-f="embalar" aria-pressed="false">Falta embalar</button>
+    <button class="chip" data-f="receber" aria-pressed="false">A receber</button>
+    <button class="chip" data-f="todos" aria-pressed="false">Todos</button>
+  </div>
+  <p class="hint" style="margin-bottom:10px">Toque num item pra passar o marca-texto (embalado). Toque de novo pra tirar.</p>
+  <div class="page" id="lista"></div>
+</section>
+<section id="produzir">
+  <h2>O que falta embalar</h2>
+  <p class="hint" style="margin-bottom:12px">Soma dos itens sem marca-texto, de pedidos ainda não entregues.</p>
+  <div class="scroll"><table id="prod"></table></div>
+</section>
+<section id="novo">
+  <h2 id="ftit">Novo pedido</h2>
+  <div class="paste">
+    <label for="zap">Colar mensagem do WhatsApp</label>
+    <textarea id="zap" rows="3" placeholder="Ex.: 2 nata, 1 PP caseira enfeitada e 1 baldinho de fubá"></textarea>
+    <div><button type="button" class="btn sec" id="ler">Preencher itens</button></div>
+  </div>
+  <form id="form" style="margin-top:16px">
+    <div class="two">
+      <label>Cliente<input type="text" id="fcli" required list="dlcli" autocomplete="off"></label>
+      <label>Local<input type="text" id="floc" list="dlloc" autocomplete="off" placeholder="Policlínica, Educação…"></label>
+    </div>
+    <label>WhatsApp (opcional)<input type="tel" id="ffone" placeholder="(11) 98765-4321"></label>
+    <div id="frows" style="display:grid;gap:8px"></div>
+    <div><button type="button" class="btn sec" id="addrow">+ Item</button></div>
+    <label>Observação<input type="text" id="fobs" placeholder="Ex.: + clássica, entregar sexta"></label>
+    <p class="hint" id="ftotal"></p>
+    <div class="bar"><button class="btn" type="submit">Salvar pedido</button><button class="btn sec" type="button" id="cancel">Cancelar</button></div>
+  </form>
+  <datalist id="dlcli"></datalist><datalist id="dlloc"></datalist><datalist id="dlsab"></datalist>
+</section>
+<section id="precos">
+  <h2>Preços por pote</h2>
+  <p class="hint" style="margin-bottom:12px">Preencha em reais. Vazio = sem preço (o total não aparece). Pra criar um sabor novo, é só digitá-lo num pedido.</p>
+  <div class="scroll"><table class="prices" id="ptab"></table></div>
+</section>
+</main>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Desfazer</button></div>
+<script>
+{
+const TAM=['P','PP','Baldinho'];
+const BASE=['Nata','Nata + torrada','Integral','Caseira enfeitada','Caseira c/ chocolate','Amanteigada','Amendoim','Amendoim c/ chocolate','Fubá','Clássica'];
+let peds=[],precos={},db=null,local=false,filtro='abertos',editId=null,undoFn=null,tt=null;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const preco=it=>{const v=precos[it.s+'|'+it.t];return typeof v==='number'?v:null};
+const totalPed=p=>{let t=0;for(const it of p.itens||[]){const v=preco(it);if(v===null)return null;t+=v*it.q}return t};
+const sabores=()=>{const set=new Set(BASE);peds.forEach(p=>(p.itens||[]).forEach(i=>set.add(i.s)));return [...set]};
+const tamTxt=(t,q)=>t==='Baldinho'?(q>1?'baldinhos':'baldinho'):t;
+
+/* ---------- armazenamento: banco compartilhado, ou só neste aparelho ---------- */
+const LS='pedidos-bolacha-v1';
+const lsLoad=()=>{try{return JSON.parse(localStorage.getItem(LS))||{peds:[],precos:{}}}catch(e){return {peds:[],precos:{}}}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({peds,precos}))}catch(e){}};
+async function salvar(p){
+  if(local){const i=peds.findIndex(x=>x.id===p.id);i<0?peds.push(p):peds[i]=p;lsSave();render();return}
+  const {id,...body}=p;await db.collection('pedidos').doc(id).set(body);
+}
+async function apagar(id){
+  if(local){peds=peds.filter(p=>p.id!==id);lsSave();render();return}
+  await db.collection('pedidos').doc(id).delete();
+}
+async function salvarPrecos(){
+  if(local){lsSave();render();return}
+  await db.doc('config/precos').set({map:precos});
+}
+const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function erro(e){status('Não consegui salvar: '+(e&&e.message||'erro')+'. Tente de novo.')}
+function status(t){$('#status').textContent=t}
+
+async function iniciar(){
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){local=true;const d=lsLoad();peds=d.peds;precos=d.precos;status('Modo de teste: os pedidos ficam salvos só neste aparelho.');render();return}
+  const timer=setTimeout(()=>status('Ainda não consegui buscar os pedidos. Confira a internet.'),10000);
+  db.collection('pedidos').onSnapshot(s=>{
+    peds=s.docs.map(d=>({id:d.id,...d.data()}));
+    if(!s.metadata.fromCache){clearTimeout(timer);status('Sincronizado. Quem abrir este app vê os mesmos pedidos.')}
+    render();
+  },e=>{clearTimeout(timer);status('Perdi a conexão com os pedidos ('+e.code+'). Feche e abra o app de novo.')});
+  db.doc('config/precos').onSnapshot(s=>{precos=(s.exists&&s.data().map)||{};render()},()=>{});
+}
+
+/* ---------- lista de pedidos ---------- */
+function visiveis(){
+  const q=norm($('#busca').value);
+  return peds.filter(p=>{
+    if(q&&!norm(p.cliente+' '+p.local).includes(q))return false;
+    const falta=(p.itens||[]).some(i=>!i.e);
+    if(filtro==='abertos')return !(p.entregue&&p.pago);
+    if(filtro==='embalar')return falta&&!p.entregue;
+    if(filtro==='receber')return !p.pago;
+    return true;
+  }).sort((a,b)=>(a.criado||0)-(b.criado||0));
+}
+function waLink(p){
+  const linhas=(p.itens||[]).map(i=>`• ${i.q} ${tamTxt(i.t,i.q)} ${i.s}`).join('\n');
+  const t=totalPed(p);
+  const msg=`Olá, ${p.cliente}! Seu pedido:\n${linhas}${t!==null?`\nTotal: ${brl(t)}`:''}\nObrigado! 🍪`;
+  const f=String(p.fone||'').replace(/\D/g,'');
+  const num=f?(f.length<=11?'55'+f:f):'';
+  return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+}
+function render(){
+  const v=visiveis();
+  const grupos={};v.forEach(p=>{const g=(p.local||'').trim()||'Sem local';(grupos[g]=grupos[g]||[]).push(p)});
+  const nomes=Object.keys(grupos).sort((a,b)=>a==='Sem local'?1:b==='Sem local'?-1:a.localeCompare(b,'pt-BR'));
+  $('#lista').innerHTML=v.length?nomes.map(g=>`<div class="grp">${esc(g)}</div>`+grupos[g].map(p=>{
+    const t=totalPed(p);
+    return `<div class="ped${p.entregue&&p.pago?' done':''}" data-id="${esc(p.id)}">
+      <div class="who"><b>${esc(p.cliente)}</b>${p.obs?`<small>${esc(p.obs)}</small>`:''}</div>
+      <ul class="items">${(p.itens||[]).map((i,k)=>`<li><button class="it${i.e?' e':''}" data-k="${k}" aria-pressed="${!!i.e}"><span class="q">${esc(i.q)} ${esc(tamTxt(i.t,i.q))}</span> ${esc(i.s)}</button></li>`).join('')}</ul>
+      <div class="acts">
+        <button class="mini" data-a="entregue" aria-pressed="${!!p.entregue}">${p.entregue?'✓ Entregue':'Entregue?'}</button>
+        <button class="mini" data-a="pago" aria-pressed="${!!p.pago}">${p.pago?'✓ Pago':'Pago?'}</button>
+        <a class="mini wa" href="${esc(waLink(p))}" target="_blank" rel="noopener">WhatsApp</a>
+        <button class="mini" data-a="editar">Editar</button>
+        <button class="mini del" data-a="apagar">Apagar</button>
+        ${t!==null?`<span class="tot">${brl(t)}</span>`:''}
+      </div></div>`}).join('')).join(''):`<div class="empty">Nenhum pedido aqui.</div>`;
+  resumo();producao();tabPrecos();listas();
+}
+function resumo(){
+  const abertos=peds.filter(p=>!p.entregue);
+  let emb=0,falta=0;abertos.forEach(p=>(p.itens||[]).forEach(i=>i.e?emb+=+i.q:falta+=+i.q));
+  let receber=0,semPreco=false;peds.filter(p=>!p.pago).forEach(p=>{const t=totalPed(p);t===null?semPreco=true:receber+=t});
+  $('#sum').innerHTML=`<div><b>${abertos.length}</b><span>a entregar</span></div><div><b>${falta}</b><span>a embalar</span></div><div><b>${emb}</b><span>embalados</span></div><div><b>${receber||!semPreco?brl(receber):'—'}</b><span>a receber${semPreco?' (falta preço)':''}</span></div>`;
+}
+function producao(){
+  const m={};peds.filter(p=>!p.entregue).forEach(p=>(p.itens||[]).forEach(i=>{if(i.e)return;m[i.s]=m[i.s]||{P:0,PP:0,Baldinho:0};m[i.s][i.t]=(m[i.s][i.t]||0)+(+i.q)}));
+  const rows=Object.entries(m).sort((a,b)=>(b[1].P+b[1].PP+b[1].Baldinho)-(a[1].P+a[1].PP+a[1].Baldinho));
+  if(!rows.length){$('#prod').innerHTML='<tr><td class="empty">Tudo embalado.</td></tr>';return}
+  const tot={P:0,PP:0,Baldinho:0};rows.forEach(([,r])=>TAM.forEach(t=>tot[t]+=r[t]));
+  $('#prod').innerHTML=`<thead><tr><th>Sabor</th><th>P</th><th>PP</th><th>Baldinho</th></tr></thead><tbody>${rows.map(([s,r])=>`<tr><td>${esc(s)}</td>${TAM.map(t=>`<td class="n">${r[t]||'·'}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Total</td>${TAM.map(t=>`<td>${tot[t]}</td>`).join('')}</tr></tfoot>`;
+}
+function tabPrecos(){
+  if(document.activeElement&&document.activeElement.closest('#ptab'))return;
+  $('#ptab').innerHTML=`<thead><tr><th>Sabor</th>${TAM.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${sabores().map(s=>`<tr><td>${esc(s)}</td>${TAM.map(t=>{const v=precos[s+'|'+t];return `<td><input type="number" inputmode="decimal" step="0.5" min="0" data-k="${esc(s+'|'+t)}" value="${typeof v==='number'?v:''}" aria-label="${esc(s+' '+t)}"></td>`}).join('')}</tr>`).join('')}</tbody>`;
+}
+function listas(){
+  const op=a=>[...new Set(a.filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join('');
+  $('#dlcli').innerHTML=op(peds.map(p=>p.cliente));$('#dlloc').innerHTML=op(peds.map(p=>p.local));$('#dlsab').innerHTML=op(sabores());
+}
+
+/* ---------- ações ---------- */
+function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
+$('#tundo').onclick=()=>{$('#toast').classList.remove('on');if(undoFn)undoFn()};
+$('#lista').addEventListener('click',e=>{
+  const el=e.target.closest('[data-k],[data-a]');if(!el)return;
+  const p=peds.find(x=>x.id===el.closest('.ped').dataset.id);if(!p)return;
+  const c=JSON.parse(JSON.stringify(p));
+  if(el.dataset.k!==undefined&&el.classList.contains('it')){c.itens[+el.dataset.k].e=!c.itens[+el.dataset.k].e;salvar(c).catch(erro);return}
+  const a=el.dataset.a;
+  if(a==='entregue'||a==='pago'){c[a]=!c[a];salvar(c).catch(erro)}
+  if(a==='editar'){abrirForm(p)}
+  if(a==='apagar'){apagar(p.id).then(()=>toast('Pedido de '+p.cliente+' apagado.',()=>salvar(c).catch(erro))).catch(erro)}
+});
+$('#busca').addEventListener('input',render);
+$('#filtros').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filtro=b.dataset.f;document.querySelectorAll('#filtros .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)aba(b.dataset.t)});
+function aba(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===t));window.scrollTo(0,0);if(t==='novo'&&!editId)abrirForm(null,true)}
+$('#ptab').addEventListener('change',e=>{const i=e.target.closest('input[data-k]');if(!i)return;const v=parseFloat(String(i.value).replace(',','.'));if(isNaN(v))delete precos[i.dataset.k];else precos[i.dataset.k]=v;salvarPrecos().then(()=>toast('Preço salvo.')).catch(erro)});
+
+/* ---------- formulário ---------- */
+function linha(it={q:1,s:'',t:'P'}){
+  const d=document.createElement('div');d.className='row';
+  d.innerHTML=`<input type="number" min="1" inputmode="numeric" aria-label="Quantidade" value="${esc(it.q)}"><input type="text" list="dlsab" aria-label="Sabor" placeholder="Sabor" value="${esc(it.s)}"><select aria-label="Tamanho">${TAM.map(t=>`<option${t===it.t?' selected':''}>${t}</option>`).join('')}</select><button type="button" class="x" aria-label="Remover item">×</button>`;
+  d.dataset.e=it.e?'1':'';
+  d.querySelector('.x').onclick=()=>{d.remove();totForm()};
+  d.addEventListener('input',totForm);
+  $('#frows').appendChild(d);
+}
+function lerItens(){return [...document.querySelectorAll('#frows .row')].map(r=>{const [q,s,t]=r.querySelectorAll('input,select');return {q:Math.max(1,parseInt(q.value)||1),s:s.value.trim(),t:t.value,e:!!r.dataset.e}}).filter(i=>i.s)}
+function totForm(){const t=totalPed({itens:lerItens()});const n=lerItens().reduce((a,i)=>a+i.q,0);$('#ftotal').textContent=n?`${n} ${n>1?'itens':'item'}${t!==null?' · '+brl(t):''}`:''}
+function abrirForm(p,silencioso){
+  editId=p?p.id:null;$('#ftit').textContent=p?'Editar pedido':'Novo pedido';
+  $('#fcli').value=p?p.cliente:'';$('#floc').value=p?p.local||'':'';$('#ffone').value=p?p.fone||'':'';$('#fobs').value=p?p.obs||'':'';$('#zap').value='';
+  $('#frows').innerHTML='';(p?p.itens:[{q:1,s:'',t:'P'}]).forEach(linha);totForm();
+  if(!silencioso)aba('novo');
+}
+$('#addrow').onclick=()=>{linha();totForm()};
+$('#cancel').onclick=()=>{editId=null;aba('pedidos')};
+$('#form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const itens=lerItens();if(!itens.length){toast('Coloque pelo menos um item.');return}
+  const antigo=peds.find(x=>x.id===editId);
+  const p={...(antigo||{entregue:false,pago:false,criado:Date.now()}),id:editId||novoId(),cliente:$('#fcli').value.trim(),local:$('#floc').value.trim(),fone:$('#ffone').value.trim(),obs:$('#fobs').value.trim(),itens};
+  salvar(p).then(()=>{toast(editId?'Pedido atualizado.':'Pedido de '+p.cliente+' salvo.');editId=null;aba('pedidos')}).catch(erro);
+});
+/* lê mensagens como "2 nata, 1 PP caseira enfeitada e 1 baldinho de fubá" */
+$('#ler').onclick=()=>{
+  const txt=$('#zap').value;if(!txt.trim())return;
+  const sabs=sabores().sort((a,b)=>b.length-a.length);
+  const partes=txt.split(/\n|,|;|\s+e\s+(?=\d)/i).map(s=>s.trim()).filter(Boolean);
+  const achados=[];let nome='';
+  partes.forEach((pt,ix)=>{
+    const n=norm(pt);
+    const sab=sabs.find(s=>n.includes(norm(s).replace(' c/ ',' com ').replace(/\+ /,''))||n.includes(norm(s)));
+    if(!sab){if(ix===0&&!/\d/.test(pt))nome=pt.replace(/[:\-–].*$/,'').trim();return}
+    const q=parseInt((n.match(/\d+/)||['1'])[0]);
+    const t=/\bbalde|baldinho/.test(n)?'Baldinho':/\bpp\b/.test(n)?'PP':'P';
+    achados.push({q,s:sab,t});
+  });
+  if(!achados.length){toast('Não reconheci nenhum sabor. Preencha à mão.');return}
+  const vazios=[...document.querySelectorAll('#frows .row')].filter(r=>!r.querySelectorAll('input')[1].value.trim());vazios.forEach(r=>r.remove());
+  achados.forEach(linha);if(nome&&!$('#fcli').value)$('#fcli').value=nome;totForm();
+  toast(achados.length+(achados.length>1?' itens preenchidos.':' item preenchido.')+' Confira antes de salvar.');
+};
+render();
+iniciar();
+}
+</script>
+</body>
+</html>
